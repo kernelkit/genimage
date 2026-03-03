@@ -142,6 +142,7 @@ Partition options:
 			For hd images this can be used for the last partition. If set
 			the partition will fill the remaining space of the image.
 :bootable:		Boolean specifying whether to set the bootable flag.
+:growfs:		Boolean specifying whether to set the growfs flag (only with GPT).
 :hidden:		Boolean specifying whether to set the hidden flag (only with GPT).
 :no-automount:		Boolean specifying whether to set the no-automount flag (only with GPT).
 :read-only:		Boolean specifying whether to set the read-only flag (only with GPT).
@@ -509,6 +510,7 @@ genimage configuration GPT FLAG
 ====================== ==============================
 read-only              GPT_PE_FLAG_READ_ONLY (Bit 60)
 bootable               GPT_PE_FLAG_BOOTABLE (Bit 2)
+growfs                 GPT_PE_FLAG_GROWFS (Bit 59)
 hidden                 GPT_PE_FLAG_HIDDEN (Bit 62)
 no-automount           GPT_PE_FLAG_NO_AUTO (Bit 63)
 ====================== ==============================

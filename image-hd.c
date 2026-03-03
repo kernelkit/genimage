@@ -106,6 +106,7 @@ ct_assert(sizeof(struct gpt_partition_entry) == 128);
 #define GPT_REVISION_1_0 0x00010000
 
 #define GPT_PE_FLAG_BOOTABLE  (1ULL << 2)
+#define GPT_PE_FLAG_GROWFS    (1ULL << 59)
 #define GPT_PE_FLAG_READ_ONLY (1ULL << 60)
 #define GPT_PE_FLAG_HIDDEN    (1ULL << 62)
 #define GPT_PE_FLAG_NO_AUTO   (1ULL << 63)
@@ -522,6 +523,7 @@ static int hdimage_insert_gpt(struct image *image, struct list_head *partitions)
 		table[i].last_lba = htole64((partition_end(part)) / 512 - 1);
 		table[i].flags =
 			(part->bootable ? GPT_PE_FLAG_BOOTABLE : 0) |
+			(part->growfs ? GPT_PE_FLAG_GROWFS : 0) |
 			(part->read_only ? GPT_PE_FLAG_READ_ONLY : 0) |
 			(part->hidden ? GPT_PE_FLAG_HIDDEN : 0) |
 			(part->no_automount ? GPT_PE_FLAG_NO_AUTO : 0);
