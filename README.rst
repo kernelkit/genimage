@@ -480,6 +480,16 @@ Options:
 			placed at 512 bytes (sector 1).  Defaults to 1024 bytes (sector 2).
 :gpt-no-backup:         Boolean. If true, then the backup partition table at the end of
                         the image is not written.
+:gpt-protective-first:  Boolean. If true, then for ``hybrid`` partition tables, the GPT
+                        protective entry (type ``0xEE``) is placed at MBR slot 0 and
+                        data partitions fill slots 1..3.  This matches the layout
+                        produced by tools such as gdisk and is required by firmware
+                        that identifies GPT disks by inspecting only MBR entry 0 —
+                        for example the TF-A partition driver used on MediaTek MT7622
+                        (BananaPi BPI-R64).  When false (the default), the 0xEE entry
+                        is placed after the data partitions, which is compatible with
+                        firmware that scans MBR slots for a bootable partition (e.g.
+                        Raspberry Pi).
 :disk-uuid:		UUID string used as disk id in GPT partitioning. Defaults to a
 			random value.
 :fill:			If this is set to true, then the image file will be filled
