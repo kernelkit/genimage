@@ -46,6 +46,7 @@ struct hdimage {
 	int table_type;
 	unsigned long long gpt_location;
 	cfg_bool_t gpt_no_backup;
+	cfg_bool_t gpt_protective_first;
 	cfg_bool_t fill;
 	unsigned long long file_size;
 };
@@ -152,6 +153,26 @@ static int hdimage_insert_mbr(struct image *image, struct list_head *partitions)
 	memset(&mbr, 0, sizeof(mbr));
 	memcpy(&mbr.disk_signature, &hd->disksig, sizeof(hd->disksig));
 
+	/*
+	 * For hybrid MBR, optionally write the GPT protective entry (0xEE) at
+	 * slot 0 first when gpt-protective-first = true.  This matches the
+	 * conventional layout used by tools such as gdisk and is required by
+	 * firmware that detects GPT by inspecting only MBR[0] (e.g. the TF-A
+	 * partition driver on MediaTek MT7622).  Leave slot 0 free by default
+	 * so that firmware scanning for a bootable MBR partition (e.g.
+	 * Raspberry Pi) can find data partitions at slots 0..2.
+	 */
+	if (hd->table_type == TYPE_HYBRID && hd->gpt_protective_first) {
+		struct mbr_partition_entry *entry = &mbr.part_entry[0];
+
+		entry->boot = 0x00;
+		entry->partition_type = 0xee;
+		entry->relative_sectors = 1;
+		entry->total_sectors = hd->gpt_location / 512 + GPT_SECTORS - 2;
+		hdimage_setup_chs(entry, 0);
+		i = 1;
+	}
+
 	list_for_each_entry(part, partitions, list) {
 		struct mbr_partition_entry *entry;
 
@@ -176,13 +197,13 @@ static int hdimage_insert_mbr(struct image *image, struct list_head *partitions)
 		i++;
 	}
 
-	if (hd->table_type == TYPE_HYBRID) {
+	/* For hybrid MBR without gpt-protective-first, append 0xEE after data partitions. */
+	if (hd->table_type == TYPE_HYBRID && !hd->gpt_protective_first) {
 		struct mbr_partition_entry *entry;
 
 		entry = &mbr.part_entry[i];
 
 		entry->boot = 0x00;
-
 		entry->partition_type = 0xee;
 		entry->relative_sectors = 1;
 		entry->total_sectors = hd->gpt_location / 512 + GPT_SECTORS - 2;
@@ -979,6 +1000,7 @@ static int hdimage_setup(struct image *image, cfg_t *cfg)
 	table_type = cfg_getstr(cfg, "partition-table-type");
 	hd->gpt_location = cfg_getint_suffix(cfg, "gpt-location");
 	hd->gpt_no_backup = cfg_getbool(cfg, "gpt-no-backup");
+	hd->gpt_protective_first = cfg_getbool(cfg, "gpt-protective-first");
 	hd->fill = cfg_getbool(cfg, "fill");
 
 	if (is_block_device(imageoutfile(image))) {
@@ -1229,6 +1251,7 @@ static cfg_opt_t hdimage_opts[] = {
 	CFG_BOOL("gpt", cfg_false, CFGF_NODEFAULT),
 	CFG_STR("gpt-location", NULL, CFGF_NONE),
 	CFG_BOOL("gpt-no-backup", cfg_false, CFGF_NONE),
+	CFG_BOOL("gpt-protective-first", cfg_false, CFGF_NONE),
 	CFG_BOOL("fill", cfg_false, CFGF_NONE),
 	CFG_END()
 };
