@@ -401,11 +401,11 @@ For example::
 
 This tells ``genimage`` that despite the ``bootloader`` partition
 overlapping both the last 72 bytes of the MBR (where the DOS partition
-table is located) and the GPT header occupying the sector starting at
-offset 512, this is all OK because ``bootloader.img`` does not contain
+table is located) and the GPT header occupying sector 1, this is all
+OK because ``bootloader.img`` does not contain
 useful data in that range. Further, in this example, the bootloader
 image has been carefully crafted to also allow placing the GPT array
-at offset 64K (the GPT header is always at offset 512).
+at offset 64K (the GPT header is always in sector 1).
 
 If the bootloader image is not declared explicitly and only used once then
 the holes can also be configured in the partition. This simplifies the
@@ -451,7 +451,11 @@ Generates DOS partition images.
 
 Options:
 
-:align:			Partition alignment. Defaults to 512 bytes
+:align:			Partition alignment. Defaults to one sector
+:sector-size:		Logical sector size of the target device, in bytes. Used as
+			the unit for all addresses in the partition table. Must be a
+			power of 2. Set this to 4096 for devices with 4k sectors
+			(4Kn disks, some UFS and NVMe devices). Defaults to 512.
 :partition-table:	Boolean. If true, writes a partition table. If false, no
 			partition table is generated. Defaults to true.
 			Deprecated: use ``partition-table-type`` instead.
@@ -479,7 +483,7 @@ Options:
 			table away from where a bootloader is placed due to hardware
 			requirements.  All partitions in the table must begin after this
 			table.  Regardless of this setting, the GPT header will still be
-			placed at 512 bytes (sector 1).  Defaults to 1024 bytes (sector 2).
+			placed at sector 1.  Defaults to sector 2.
 :gpt-no-backup:         Boolean. If true, then the backup partition table at the end of
                         the image is not written.
 :gpt-protective-first:  Boolean. If true, then for ``hybrid`` partition tables, the GPT
